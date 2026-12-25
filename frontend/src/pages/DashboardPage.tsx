@@ -48,12 +48,39 @@ export function DashboardPage() {
 
   const counts = data?.counts
   const homeTasks = visibleTasks(data?.tasks ?? [], showDone)
+  const isAdmin = member?.groups?.includes('admin') === true
+  const tiles = [
+    { to: '/veranstaltungen', label: 'Anlässe', icon: '▤' },
+    { to: '/kalender', label: 'Kalender', icon: '▦' },
+    { to: '/umfragen', label: 'Umfragen', icon: '☷' },
+    { to: '/fahrzeuge', label: 'Fahrzeuge', icon: '▰' },
+    { to: '/gastronomie', label: 'Verpflegung', icon: '♧' },
+    { to: '/aufgaben', label: 'Aufgaben', icon: '☑' },
+    ...(member?.canOrganize ? [{ to: '/spond', label: 'Spond', icon: '↺' }] : []),
+    ...(isAdmin ? [{ to: '/einstellungen', label: 'Einstellungen', icon: '⚙' }] : []),
+  ]
 
   return (
-    <section>
+    <section className="home-page">
+      <div className="home-hero">
+        <img src="/rehbock-banner.jpg" alt="" />
+      </div>
+      <div className="home-identity">
+        <p className="home-kicker">Rehbock Stübli</p>
+        <p className="home-tagline">Gemeinsam Geschichte bewegen.</p>
+      </div>
+      <div className="gold-rule" aria-hidden="true"><span /></div>
+      <nav className="home-tiles" aria-label="Bereiche">
+        {tiles.map((tile) => (
+          <Link className="home-tile" key={tile.to} to={tile.to}>
+            <span className="home-tile-icon" aria-hidden="true">{tile.icon}</span>
+            <span className="home-tile-label">{tile.label}</span>
+          </Link>
+        ))}
+      </nav>
       <div className="heading welcome-heading">
         <div>
-          <div className="eyebrow">Seit 1995 · Lok-Depot-Ost Winterthur</div>
+          <div className="eyebrow">Rehbock Stübli</div>
           <h1>{greeting()}</h1>
           <div className="hello">Dein Vereinsleben – Veranstaltungen, Rückmeldungen und Aufgaben an einem Ort.</div>
         </div>
@@ -147,6 +174,7 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+      <div className="town-silhouette" aria-hidden="true" />
     </section>
   )
 }

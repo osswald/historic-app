@@ -21,12 +21,9 @@ export function LoginPage({ checking = false }: { checking?: boolean }) {
     <div className="app login-app">
       <header className="top">
         <div className="brand">
-          <div className="brand-logo">
-            <img src="/club-logo.png" alt="Historic Team Winterthur" />
-          </div>
           <div className="brand-name">
-            SBB Historic-Team Winterthur
-            <div className="brand-sub">Industriekulturerbe auf Schienen.</div>
+            Rehbock Stübli
+            <div className="brand-sub">Gemeinsam Geschichte bewegen.</div>
           </div>
         </div>
         <div className="top-actions">
@@ -35,12 +32,15 @@ export function LoginPage({ checking = false }: { checking?: boolean }) {
       </header>
       <div className="login-wrap">
         <div className="panel login-card">
+          <div className="login-hero">
+            <img src="/rehbock-banner.jpg" alt="" />
+          </div>
           <div className="panel-head"><h2>Anmeldung</h2></div>
           <div className="panel-inner">
             {checking ? <p>Wird geladen …</p> : (
               <>
                 {notice ? <div className="banner-error">{notice}</div> : null}
-                <p>Die Vereinsplattform ist den Mitgliedern des SBB Historic-Team Winterthur und des Supporterclubs vorbehalten.</p>
+                <p>Die Vereinsplattform Rehbock Stübli ist den Mitgliedern des SBB Historic-Team Winterthur und des Supporterclubs vorbehalten.</p>
                 <p className="muted">Die Anmeldung läuft über Historic Winterthur SSO.</p>
                 <div className="login-actions">
                   <a className="btn primary" href="/api/v1/auth/login"><BtnLabel icon="external" iconOnly={false}>Historic Winterthur SSO</BtnLabel></a>

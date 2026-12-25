@@ -95,8 +95,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="app-chrome">
         <header className="top">
           <div className="brand">
-            <div className="brand-logo">
-              <img src="/club-logo.png" alt="Historic Team Winterthur" />
+            <div className="brand-name">
+              Rehbock Stübli
+              <div className="brand-sub">Gemeinsam Geschichte bewegen.</div>
             </div>
           </div>
           <div className="top-actions">
