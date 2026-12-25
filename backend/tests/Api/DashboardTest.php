@@ -18,6 +18,7 @@ final class DashboardTest extends ApiTestCase
 
     public function testDashboardListsTheOpenEventAndTheComingWeek(): void
     {
+        $today = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Zurich')))->format('Y-m-d');
         $client = $this->browser();
         $this->request($client, 'POST', '/api/v1/events', [
             'title' => 'Offene Fahrt',
@@ -25,7 +26,7 @@ final class DashboardTest extends ApiTestCase
             'categories' => ['Fahrt'],
             'status' => 'published',
             'days' => [[
-                'date' => '2026-12-05',
+                'date' => $today,
                 'startsAt' => '10:00',
                 'endsAt' => '15:00',
                 'location' => 'Winterthur',
@@ -41,7 +42,6 @@ final class DashboardTest extends ApiTestCase
         self::assertSame(0, $dashboard['counts']['polls']);
         self::assertSame('Offene Fahrt', $dashboard['upcoming'][0]['title']);
         self::assertCount(7, $dashboard['nextSevenDays']);
-        $today = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Zurich')))->format('Y-m-d');
         self::assertSame($today, $dashboard['nextSevenDays'][0]['date']);
         self::assertNull($dashboard['openPoll']);
     }
