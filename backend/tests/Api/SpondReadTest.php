@@ -8,9 +8,9 @@ use App\Application\Spond\RecordSpondRead;
 use App\Application\Spond\SpondExportParser;
 use App\Application\Spond\SpondIdMatcher;
 use App\Application\Spond\SpondResponseMap;
-use App\Security\Auth0\Auth0Login;
-use App\Security\Auth0\Auth0LoginException;
-use App\Security\Auth0\HttpAuth0Login;
+use App\Security\Authentik\AuthentikLogin;
+use App\Security\Authentik\AuthentikLoginException;
+use App\Security\Authentik\HttpAuthentikLogin;
 use App\Security\MemberUser;
 use App\Tests\ApiTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,12 +22,20 @@ final class SpondReadTest extends ApiTestCase
 
     protected function tearDown(): void
     {
-        foreach (['AUTH0_DOMAIN', 'AUTH0_CLIENT_ID', 'AUTH0_CLIENT_SECRET', 'AUTH0_AUDIENCE'] as $key) {
+        foreach ([
+            'AUTHENTIK_ISSUER',
+            'AUTHENTIK_CLIENT_ID',
+            'AUTHENTIK_CLIENT_SECRET',
+            'AUTHENTIK_SCOPES',
+            'AUTHENTIK_GROUPS_CLAIM',
+            'AUTHENTIK_CLUBS_CLAIM',
+            'AUTHENTIK_SPOND_ID_CLAIM',
+            'AUTHENTIK_EMAIL_CLAIM',
+            'AUTHENTIK_PICTURE_CLAIM',
+        ] as $key) {
             $_ENV[$key] = $_SERVER[$key] = '';
             putenv($key.'=');
         }
-        $_ENV['AUTH0_GROUPS_CLAIM'] = $_SERVER['AUTH0_GROUPS_CLAIM'] = 'https://historic-winterthur.ch/groups';
-        putenv('AUTH0_GROUPS_CLAIM=https://historic-winterthur.ch/groups');
         parent::tearDown();
     }
 
@@ -228,11 +236,15 @@ final class SpondReadTest extends ApiTestCase
     private function signIn(MemberUser $member): KernelBrowser
     {
         foreach ([
-            'AUTH0_DOMAIN' => 'login.example.test',
-            'AUTH0_CLIENT_ID' => 'test-client',
-            'AUTH0_CLIENT_SECRET' => 'test-secret',
-            'AUTH0_AUDIENCE' => 'https://app.historic-winterthur.ch/api',
-            'AUTH0_GROUPS_CLAIM' => 'https://historic-winterthur.ch/groups',
+            'AUTHENTIK_ISSUER' => 'https://login.example.test/application/o/app/',
+            'AUTHENTIK_CLIENT_ID' => 'test-client',
+            'AUTHENTIK_CLIENT_SECRET' => 'test-secret',
+            'AUTHENTIK_SCOPES' => 'openid profile email',
+            'AUTHENTIK_GROUPS_CLAIM' => 'groups',
+            'AUTHENTIK_CLUBS_CLAIM' => 'clubs',
+            'AUTHENTIK_SPOND_ID_CLAIM' => 'spond_id',
+            'AUTHENTIK_EMAIL_CLAIM' => 'email',
+            'AUTHENTIK_PICTURE_CLAIM' => 'picture',
         ] as $key => $value) {
             $_ENV[$key] = $_SERVER[$key] = $value;
             putenv($key.'='.$value);
@@ -241,7 +253,7 @@ final class SpondReadTest extends ApiTestCase
         self::ensureKernelShutdown();
         $client = $this->browser();
         $client->disableReboot();
-        self::getContainer()->set(HttpAuth0Login::class, new SpondReadAuth0Login($member));
+        self::getContainer()->set(HttpAuthentikLogin::class, new SpondReadAuthentikLogin($member));
         $client->request('GET', '/api/v1/auth/login', server: ['HTTP_HOST' => '127.0.0.1:5173']);
         $location = (string) $client->getResponse()->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
@@ -256,7 +268,7 @@ final class SpondReadTest extends ApiTestCase
     }
 }
 
-final class SpondReadAuth0Login implements Auth0Login
+final class SpondReadAuthentikLogin implements AuthentikLogin
 {
     public function __construct(private MemberUser $member)
     {
@@ -269,13 +281,13 @@ final class SpondReadAuth0Login implements Auth0Login
 
     public function authorizeUrl(string $redirectUri, string $state): string
     {
-        return 'https://login.example.test/authorize?state='.rawurlencode($state);
+        return 'https://login.example.test/application/o/authorize/?state='.rawurlencode($state);
     }
 
     public function authenticate(string $code, string $redirectUri): MemberUser
     {
         if ($code !== 'ok') {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
 
         return $this->member;
@@ -283,6 +295,6 @@ final class SpondReadAuth0Login implements Auth0Login
 
     public function logoutUrl(string $returnTo): string
     {
-        return 'https://login.example.test/v2/logout?returnTo='.rawurlencode($returnTo);
+        return 'https://login.example.test/application/o/app/end-session/?post_logout_redirect_uri='.rawurlencode($returnTo);
     }
 }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Security;
 
-use App\Security\Auth0\Auth0Tenant;
-use App\Security\Auth0\Auth0TokenException;
-use App\Security\Auth0\Auth0TokenReader;
+use App\Security\Authentik\AuthentikTenant;
+use App\Security\Authentik\AuthentikTokenException;
+use App\Security\Authentik\AuthentikTokenReader;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,17 +18,17 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 
-final class Auth0JwtAuthenticator extends AbstractAuthenticator
+final class AuthentikJwtAuthenticator extends AbstractAuthenticator
 {
     public function __construct(
-        private Auth0Tenant $tenant,
-        private Auth0TokenReader $tokens,
+        private AuthentikTenant $tenant,
+        private AuthentikTokenReader $tokens,
     ) {
     }
 
     public function supports(Request $request): ?bool
     {
-        if ($this->tenant->domain() === '' || $this->tenant->audience() === '') {
+        if (!$this->tenant->configured()) {
             return false;
         }
         $header = $request->headers->get('Authorization', '');
@@ -45,7 +45,7 @@ final class Auth0JwtAuthenticator extends AbstractAuthenticator
         $token = trim(substr((string) $request->headers->get('Authorization'), 7));
         try {
             $user = $this->tokens->memberFromTokens($token);
-        } catch (Auth0TokenException $exception) {
+        } catch (AuthentikTokenException $exception) {
             throw new CustomUserMessageAuthenticationException($exception->getMessage());
         }
 

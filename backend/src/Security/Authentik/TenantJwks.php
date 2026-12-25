@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Security\Auth0;
+namespace App\Security\Authentik;
 
 use Firebase\JWT\CachedKeySet;
 use Firebase\JWT\Key;
@@ -13,7 +13,8 @@ use Symfony\Component\HttpClient\Psr18Client;
 final class TenantJwks implements SigningKeys
 {
     public function __construct(
-        private Auth0Tenant $tenant,
+        private AuthentikTenant $tenant,
+        private OidcDiscovery $discovery,
         private Psr18Client $http,
         #[Autowire(service: 'cache.app')]
         private CacheItemPoolInterface $cache,
@@ -22,19 +23,28 @@ final class TenantJwks implements SigningKeys
 
     public function keys(): Key|\ArrayAccess
     {
-        $domain = $this->tenant->domain();
-        if ($domain === '') {
-            throw new Auth0TokenException('Token ungültig.');
+        $jwks = $this->discovery->document()['jwks_uri'];
+        if ($jwks === '' || $this->tenant->issuer() === '') {
+            throw new AuthentikTokenException('Token ungültig.');
         }
 
         return new CachedKeySet(
-            'https://'.$domain.'/.well-known/jwks.json',
+            $jwks,
             $this->http,
             $this->http,
             $this->cache,
             3600,
             true,
-            'RS256',
+            $this->algorithms()[0] ?? 'RS256',
         );
+    }
+
+    public function algorithms(): array
+    {
+        try {
+            return $this->discovery->document()['algorithms'];
+        } catch (AuthentikLoginException) {
+            return ['RS256'];
+        }
     }
 }

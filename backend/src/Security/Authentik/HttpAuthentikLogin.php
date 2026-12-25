@@ -2,16 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Security\Auth0;
+namespace App\Security\Authentik;
 
 use App\Security\MemberUser;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-final class HttpAuth0Login implements Auth0Login
+final class HttpAuthentikLogin implements AuthentikLogin
 {
     public function __construct(
-        private Auth0Tenant $tenant,
-        private Auth0TokenReader $tokens,
+        private AuthentikTenant $tenant,
+        private AuthentikTokenReader $tokens,
+        private OidcDiscovery $discovery,
         private HttpClientInterface $http,
     ) {
     }
@@ -23,28 +24,25 @@ final class HttpAuth0Login implements Auth0Login
 
     public function authorizeUrl(string $redirectUri, string $state): string
     {
-        // Die API-Audience nicht mitschicken. Auth0 kennt die Ressource, hat diese
-        // Anwendung aber nicht dafür freigegeben und schickt sonst sofort mit
-        // invalid_request zurück, noch bevor das Login erscheint.
         $query = http_build_query([
             'response_type' => 'code',
             'client_id' => $this->tenant->clientId(),
             'redirect_uri' => $redirectUri,
-            'scope' => 'openid profile email',
+            'scope' => $this->tenant->scopes(),
             'state' => $state,
         ], '', '&', PHP_QUERY_RFC3986);
 
-        return $this->tenant->issuer().'authorize?'.$query;
+        return $this->discovery->document()['authorization_endpoint'].'?'.$query;
     }
 
     public function authenticate(#[\SensitiveParameter] string $code, string $redirectUri): MemberUser
     {
         if (!$this->isConfigured()) {
-            throw new Auth0LoginException('Die Auth0-Anmeldung ist noch nicht eingerichtet.');
+            throw new AuthentikLoginException('Die Anmeldung ist noch nicht eingerichtet.');
         }
 
         try {
-            $response = $this->http->request('POST', 'https://'.$this->tenant->domain().'/oauth/token', [
+            $response = $this->http->request('POST', $this->discovery->document()['token_endpoint'], [
                 'body' => [
                     'grant_type' => 'authorization_code',
                     'client_id' => $this->tenant->clientId(),
@@ -57,46 +55,30 @@ final class HttpAuth0Login implements Auth0Login
                 'max_redirects' => 0,
             ]);
             $status = $response->getStatusCode();
+        } catch (AuthentikLoginException $exception) {
+            throw $exception;
         } catch (\Throwable) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
         if ($status !== 200) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
 
         try {
             $data = $response->toArray(false);
         } catch (\Throwable) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
 
-        $access = $data['access_token'] ?? null;
-        if (!is_string($access) || $access === '') {
-            $access = null;
-        }
         $id = $data['id_token'] ?? null;
         if (!is_string($id) || $id === '') {
-            $id = null;
-        }
-        if ($access === null && $id === null) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
-        }
-
-        try {
-            if ($access !== null) {
-                return $this->tokens->memberFromTokens($access, $id);
-            }
-        } catch (Auth0TokenException) {
-            // Ohne freigegebene API liefert Auth0 ein opakes Access-Token.
-        }
-        if ($id === null) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
 
         try {
             return $this->tokens->memberFromIdToken($id);
-        } catch (Auth0TokenException) {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+        } catch (AuthentikTokenException) {
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
     }
 
@@ -104,9 +86,15 @@ final class HttpAuth0Login implements Auth0Login
     {
         $query = http_build_query([
             'client_id' => $this->tenant->clientId(),
-            'returnTo' => $returnTo,
+            'post_logout_redirect_uri' => $returnTo,
         ], '', '&', PHP_QUERY_RFC3986);
 
-        return 'https://'.$this->tenant->domain().'/v2/logout?'.$query;
+        try {
+            $endpoint = $this->discovery->document()['end_session_endpoint'];
+        } catch (AuthentikLoginException) {
+            return $returnTo;
+        }
+
+        return $endpoint.'?'.$query;
     }
 }

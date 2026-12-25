@@ -21,7 +21,7 @@ cd frontend
 npm run dev
 ```
 
-Die Oberfläche liegt auf http://127.0.0.1:5173. Die Anmeldung läuft über Historic Winterthur SSO, sobald `AUTH0_DOMAIN` und `AUTH0_AUDIENCE` gesetzt sind. Auf https://app.historic-winterthur.ch ist die Demo-Anmeldung aus (`APP_ENV=prod`, `AUTH_DEV_MODE=0`).
+Die Oberfläche liegt auf http://127.0.0.1:5173. Die Anmeldung läuft über Historic Winterthur SSO (Authentik), sobald die `AUTHENTIK_*`-Werte gesetzt sind. Lokal liest die App sie aus `.local/anbindungen.env`, wenn sie nicht schon in der Umgebung stehen. Auf https://app.historic-winterthur.ch ist die Demo-Anmeldung aus (`APP_ENV=prod`, `AUTH_DEV_MODE=0`). Bestehende Zeilen mit einem Auth0-`sub` in `auth0_sub` bleiben unverändert; neue Anmeldungen speichern den Authentik-`sub` in derselben Spalte. Alte Auth0-Konten treffen ihre bisherigen Zeilen nur noch über die Spond-ID, falls diese am Token hängt.
 
 ## Tests
 

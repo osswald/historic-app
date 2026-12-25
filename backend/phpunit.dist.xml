@@ -24,16 +24,28 @@
         <env name="DEV_USER_GROUPS" value="admin,Mitglieder" force="true" />
         <server name="DEV_USER_CLUBS" value="historic,supporter" force="true" />
         <env name="DEV_USER_CLUBS" value="historic,supporter" force="true" />
-        <server name="AUTH0_DOMAIN" value="" force="true" />
-        <env name="AUTH0_DOMAIN" value="" force="true" />
-        <server name="AUTH0_CLIENT_ID" value="" force="true" />
-        <env name="AUTH0_CLIENT_ID" value="" force="true" />
-        <server name="AUTH0_CLIENT_SECRET" value="" force="true" />
-        <env name="AUTH0_CLIENT_SECRET" value="" force="true" />
-        <server name="AUTH0_AUDIENCE" value="" force="true" />
-        <env name="AUTH0_AUDIENCE" value="" force="true" />
-        <server name="AUTH0_GROUPS_CLAIM" value="https://historic-winterthur.ch/groups" force="true" />
-        <env name="AUTH0_GROUPS_CLAIM" value="https://historic-winterthur.ch/groups" force="true" />
+        <server name="AUTHENTIK_ISSUER" value="" force="true" />
+        <env name="AUTHENTIK_ISSUER" value="" force="true" />
+        <server name="AUTHENTIK_CLIENT_ID" value="" force="true" />
+        <env name="AUTHENTIK_CLIENT_ID" value="" force="true" />
+        <server name="AUTHENTIK_CLIENT_SECRET" value="" force="true" />
+        <env name="AUTHENTIK_CLIENT_SECRET" value="" force="true" />
+        <server name="AUTHENTIK_REDIRECT_URI" value="" force="true" />
+        <env name="AUTHENTIK_REDIRECT_URI" value="" force="true" />
+        <server name="AUTHENTIK_REDIRECT_URI_PROD" value="" force="true" />
+        <env name="AUTHENTIK_REDIRECT_URI_PROD" value="" force="true" />
+        <server name="AUTHENTIK_SCOPES" value="" force="true" />
+        <env name="AUTHENTIK_SCOPES" value="" force="true" />
+        <server name="AUTHENTIK_GROUPS_CLAIM" value="" force="true" />
+        <env name="AUTHENTIK_GROUPS_CLAIM" value="" force="true" />
+        <server name="AUTHENTIK_CLUBS_CLAIM" value="" force="true" />
+        <env name="AUTHENTIK_CLUBS_CLAIM" value="" force="true" />
+        <server name="AUTHENTIK_SPOND_ID_CLAIM" value="" force="true" />
+        <env name="AUTHENTIK_SPOND_ID_CLAIM" value="" force="true" />
+        <server name="AUTHENTIK_EMAIL_CLAIM" value="" force="true" />
+        <env name="AUTHENTIK_EMAIL_CLAIM" value="" force="true" />
+        <server name="AUTHENTIK_PICTURE_CLAIM" value="" force="true" />
+        <env name="AUTHENTIK_PICTURE_CLAIM" value="" force="true" />
         <server name="TASKS_API_BASE" value="" force="true" />
         <env name="TASKS_API_BASE" value="" force="true" />
         <server name="TASKS_API_TOKEN" value="" force="true" />

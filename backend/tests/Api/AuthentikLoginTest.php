@@ -4,25 +4,25 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
-use App\Security\Auth0\Auth0Login;
-use App\Security\Auth0\Auth0LoginException;
-use App\Security\Auth0\HttpAuth0Login;
+use App\Security\Authentik\AuthentikLogin;
+use App\Security\Authentik\AuthentikLoginException;
+use App\Security\Authentik\HttpAuthentikLogin;
 use App\Security\MemberUser;
 use App\Tests\ApiTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpFoundation\Cookie;
 
-final class Auth0LoginTest extends ApiTestCase
+final class AuthentikLoginTest extends ApiTestCase
 {
     private const HOME = 'http://127.0.0.1:5173/';
 
     protected function tearDown(): void
     {
-        $this->clearAuth0();
+        $this->clearAuthentik();
         parent::tearDown();
     }
 
-    public function testLoginIsRefusedWhenAuth0IsNotConfigured(): void
+    public function testLoginIsRefusedWhenAuthentikIsNotConfigured(): void
     {
         $client = $this->browser();
         $client->request('GET', '/api/v1/auth/login');
@@ -32,7 +32,7 @@ final class Auth0LoginTest extends ApiTestCase
 
     public function testLoginRedirectsToTheAuthorizeEndpoint(): void
     {
-        $this->configureAuth0();
+        $this->configureAuthentik();
         $client = $this->browser();
         $client->request('GET', '/api/v1/auth/login', server: $this->browserServer());
 
@@ -42,7 +42,7 @@ final class Auth0LoginTest extends ApiTestCase
         parse_str((string) ($parts['query'] ?? ''), $query);
 
         self::assertSame('login.example.test', $parts['host'] ?? null);
-        self::assertSame('/authorize', $parts['path'] ?? null);
+        self::assertSame('/application/o/authorize/', $parts['path'] ?? null);
         self::assertSame('code', $query['response_type'] ?? null);
         self::assertSame('openid profile email', $query['scope'] ?? null);
         self::assertArrayNotHasKey('audience', $query);
@@ -66,7 +66,7 @@ final class Auth0LoginTest extends ApiTestCase
 
     public function testCallbackWithoutStateDoesNotSignIn(): void
     {
-        $this->configureAuth0();
+        $this->configureAuthentik();
         $client = $this->browser();
         $client->request('GET', '/api/v1/auth/callback?code=abc&state=nope', server: $this->browserServer());
 
@@ -77,7 +77,7 @@ final class Auth0LoginTest extends ApiTestCase
 
     public function testCallbackSessionSignsInAndKeepsTheDemoToken(): void
     {
-        $client = $this->signIn(new MemberUser('auth0|vera', 'Vera Verein', ['Mitglieder']));
+        $client = $this->signIn(new MemberUser('authentik|vera', 'Vera Verein', ['Mitglieder']));
 
         $client->request('GET', '/api/v1/me');
         self::assertResponseIsSuccessful();
@@ -98,7 +98,7 @@ final class Auth0LoginTest extends ApiTestCase
     public function testCallbackSessionReturnsThePictureUrl(): void
     {
         $client = $this->signIn(new MemberUser(
-            'auth0|vera',
+            'authentik|vera',
             'Vera Verein',
             ['Mitglieder'],
             'https://cdn.example.test/vera.jpg',
@@ -115,7 +115,7 @@ final class Auth0LoginTest extends ApiTestCase
 
     public function testOrganizerSessionUsesTheSameRoleCheck(): void
     {
-        $client = $this->signIn(new MemberUser('auth0|board', 'Vorstandsperson', ['Vorstand']));
+        $client = $this->signIn(new MemberUser('authentik|board', 'Vorstandsperson', ['Vorstand']));
 
         $client->request('GET', '/api/v1/me');
         self::assertTrue($this->jsonBody($client)['canOrganize']);
@@ -124,9 +124,9 @@ final class Auth0LoginTest extends ApiTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
-    public function testLogoutClearsTheSessionAndRedirectsToAuth0(): void
+    public function testLogoutClearsTheSessionAndRedirectsToAuthentik(): void
     {
-        $client = $this->signIn(new MemberUser('auth0|vera', 'Vera Verein', ['Mitglieder']));
+        $client = $this->signIn(new MemberUser('authentik|vera', 'Vera Verein', ['Mitglieder']));
         $client->request('POST', '/api/v1/auth/logout', server: $this->browserServer());
 
         self::assertResponseStatusCodeSame(303);
@@ -134,8 +134,8 @@ final class Auth0LoginTest extends ApiTestCase
         $parts = parse_url($location);
         parse_str((string) ($parts['query'] ?? ''), $query);
         self::assertSame('login.example.test', $parts['host'] ?? null);
-        self::assertSame('/v2/logout', $parts['path'] ?? null);
-        self::assertSame(self::HOME, $query['returnTo'] ?? null);
+        self::assertSame('/application/o/app/end-session/', $parts['path'] ?? null);
+        self::assertSame(self::HOME, $query['post_logout_redirect_uri'] ?? null);
         self::assertSame('test-client', $query['client_id'] ?? null);
         self::assertArrayNotHasKey('client_secret', $query);
 
@@ -145,10 +145,10 @@ final class Auth0LoginTest extends ApiTestCase
 
     private function signIn(MemberUser $member): KernelBrowser
     {
-        $this->configureAuth0();
+        $this->configureAuthentik();
         $client = $this->browser();
         $client->disableReboot();
-        self::getContainer()->set(HttpAuth0Login::class, new FixedAuth0Login($member));
+        self::getContainer()->set(HttpAuthentikLogin::class, new FixedAuthentikLogin($member));
         $client->request('GET', '/api/v1/auth/login', server: $this->browserServer());
         $location = (string) $client->getResponse()->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
@@ -177,14 +177,18 @@ final class Auth0LoginTest extends ApiTestCase
         return null;
     }
 
-    private function configureAuth0(): void
+    private function configureAuthentik(): void
     {
         $values = [
-            'AUTH0_DOMAIN' => 'login.example.test',
-            'AUTH0_CLIENT_ID' => 'test-client',
-            'AUTH0_CLIENT_SECRET' => 'test-secret',
-            'AUTH0_AUDIENCE' => 'https://app.historic-winterthur.ch/api',
-            'AUTH0_GROUPS_CLAIM' => 'https://historic-winterthur.ch/groups',
+            'AUTHENTIK_ISSUER' => 'https://login.example.test/application/o/app/',
+            'AUTHENTIK_CLIENT_ID' => 'test-client',
+            'AUTHENTIK_CLIENT_SECRET' => 'test-secret',
+            'AUTHENTIK_SCOPES' => 'openid profile email',
+            'AUTHENTIK_GROUPS_CLAIM' => 'groups',
+            'AUTHENTIK_CLUBS_CLAIM' => 'clubs',
+            'AUTHENTIK_SPOND_ID_CLAIM' => 'spond_id',
+            'AUTHENTIK_EMAIL_CLAIM' => 'email',
+            'AUTHENTIK_PICTURE_CLAIM' => 'picture',
         ];
         foreach ($values as $key => $value) {
             $_ENV[$key] = $_SERVER[$key] = $value;
@@ -192,18 +196,28 @@ final class Auth0LoginTest extends ApiTestCase
         }
     }
 
-    private function clearAuth0(): void
+    private function clearAuthentik(): void
     {
-        foreach (['AUTH0_DOMAIN', 'AUTH0_CLIENT_ID', 'AUTH0_CLIENT_SECRET', 'AUTH0_AUDIENCE'] as $key) {
+        foreach ([
+            'AUTHENTIK_ISSUER',
+            'AUTHENTIK_CLIENT_ID',
+            'AUTHENTIK_CLIENT_SECRET',
+            'AUTHENTIK_REDIRECT_URI',
+            'AUTHENTIK_REDIRECT_URI_PROD',
+            'AUTHENTIK_SCOPES',
+            'AUTHENTIK_GROUPS_CLAIM',
+            'AUTHENTIK_CLUBS_CLAIM',
+            'AUTHENTIK_SPOND_ID_CLAIM',
+            'AUTHENTIK_EMAIL_CLAIM',
+            'AUTHENTIK_PICTURE_CLAIM',
+        ] as $key) {
             $_ENV[$key] = $_SERVER[$key] = '';
             putenv($key.'=');
         }
-        $_ENV['AUTH0_GROUPS_CLAIM'] = $_SERVER['AUTH0_GROUPS_CLAIM'] = 'https://historic-winterthur.ch/groups';
-        putenv('AUTH0_GROUPS_CLAIM=https://historic-winterthur.ch/groups');
     }
 }
 
-final class FixedAuth0Login implements Auth0Login
+final class FixedAuthentikLogin implements AuthentikLogin
 {
     public function __construct(private MemberUser $member)
     {
@@ -216,7 +230,7 @@ final class FixedAuth0Login implements Auth0Login
 
     public function authorizeUrl(string $redirectUri, string $state): string
     {
-        return 'https://login.example.test/authorize?'.http_build_query([
+        return 'https://login.example.test/application/o/authorize/?'.http_build_query([
             'response_type' => 'code',
             'client_id' => 'test-client',
             'redirect_uri' => $redirectUri,
@@ -228,7 +242,7 @@ final class FixedAuth0Login implements Auth0Login
     public function authenticate(string $code, string $redirectUri): MemberUser
     {
         if ($code !== 'ok') {
-            throw new Auth0LoginException('Die Anmeldung hat nicht geklappt.');
+            throw new AuthentikLoginException('Die Anmeldung hat nicht geklappt.');
         }
 
         return $this->member;
@@ -236,9 +250,9 @@ final class FixedAuth0Login implements Auth0Login
 
     public function logoutUrl(string $returnTo): string
     {
-        return 'https://login.example.test/v2/logout?'.http_build_query([
+        return 'https://login.example.test/application/o/app/end-session/?'.http_build_query([
             'client_id' => 'test-client',
-            'returnTo' => $returnTo,
+            'post_logout_redirect_uri' => $returnTo,
         ], '', '&', PHP_QUERY_RFC3986);
     }
 }

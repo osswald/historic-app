@@ -16,7 +16,7 @@ security:
             provider: members
             custom_authenticators:
                 - App\Security\DevTokenAuthenticator
-                - App\Security\Auth0JwtAuthenticator
+                - App\Security\AuthentikJwtAuthenticator
                 - App\Security\MemberSessionAuthenticator
             entry_point: App\Security\ApiEntryPoint
 

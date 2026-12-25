@@ -4,4 +4,4 @@ services:
         autoconfigure: true
         public: true
 
-    App\Security\Auth0\HttpAuth0Login: ~
+    App\Security\Authentik\HttpAuthentikLogin: ~

@@ -33,7 +33,7 @@ trait SignsAuth0Tokens
     private function token(array $claims, string $algorithm = 'RS256'): string
     {
         $claims += [
-            'iss' => 'https://login.example.test/',
+            'iss' => 'https://login.example.test/application/o/app/',
             'exp' => time() + 600,
             'iat' => time(),
         ];

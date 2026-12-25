@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Security\Auth0;
+namespace App\Security\Authentik;
 
 use App\Security\MemberUser;
 
-interface Auth0Login
+interface AuthentikLogin
 {
     public function isConfigured(): bool;
 
